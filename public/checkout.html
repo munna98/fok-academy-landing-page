@@ -695,6 +695,33 @@
       transform: translateY(0);
     }
 
+    .checkout-redirect-notice {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .checkout-redirect-notice i {
+      color: var(--gold-dark);
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .checkout-redirect-notice strong {
+      color: var(--navy);
+      font-weight: 600;
+    }
+
     .guarantee-pills {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -964,6 +991,11 @@
                 <span class="btn-text">Proceed to HDFC SmartGateway (₹499) →</span>
                 <span class="btn-spinner" style="display: none;"><i class="fa-solid fa-circle-notch fa-spin"></i> Securing session...</span>
               </button>
+
+              <div class="checkout-redirect-notice">
+                <i class="fa-solid fa-circle-info"></i>
+                <span>After completing payment, please <strong>do not close or refresh your browser</strong>. Wait to be automatically redirected back.</span>
+              </div>
 
               <div class="payment-trust-footer" style="margin-top: 22px;">
                 <div class="hdfc-badge-wrap">
