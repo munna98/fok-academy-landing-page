@@ -841,6 +841,31 @@
       color: #64748b;
     }
 
+    .btn-whatsapp-followup {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: #25D366;
+      color: #ffffff !important;
+      text-decoration: none;
+      font-size: 11px;
+      margin-left: 5px;
+      vertical-align: middle;
+      transition: all 0.2s ease;
+      box-shadow: 0 1px 3px rgba(37, 211, 102, 0.4);
+      cursor: pointer;
+    }
+
+    .btn-whatsapp-followup:hover {
+      background: #1eb956;
+      transform: scale(1.18);
+      box-shadow: 0 2px 6px rgba(37, 211, 102, 0.6);
+      color: #ffffff !important;
+    }
+
     .badge-status {
       display: inline-flex;
       align-items: center;
@@ -2053,6 +2078,37 @@
       `;
     }
 
+    function formatWhatsAppNumber(rawPhone) {
+      if (!rawPhone) return '';
+      let phone = String(rawPhone).replace(/\D/g, '');
+      if (!phone) return '';
+      if (phone.length === 10) {
+        phone = '91' + phone;
+      } else if (phone.length === 11 && phone.startsWith('0')) {
+        phone = '91' + phone.slice(1);
+      }
+      return phone;
+    }
+
+    function getWhatsAppFollowUpUrl(o) {
+      const phone = formatWhatsAppNumber(o?.customer_phone);
+      if (!phone) return '#';
+
+      const rawName = (o.customer_name || '').trim();
+      const firstName = rawName ? rawName.split(' ')[0] : 'there';
+      const amountStr = o.amount ? `₹${parseFloat(o.amount).toLocaleString('en-IN')}` : '';
+      const statusUpper = String(o.status || '').toUpperCase();
+
+      let message = '';
+      if (statusUpper === 'AUTHORIZATION_FAILED') {
+        message = `Hi ${firstName}, this is from FOK Academy. We noticed your payment${amountStr ? ` of ${amountStr}` : ''} for the Amazon Seller Masterclass was declined by your bank/card issuer. If you need an alternate payment option (such as an international payment link, UPI, or bank transfer), we'd be happy to assist you!`;
+      } else {
+        message = `Hi ${firstName}, this is from FOK Academy. We noticed you started enrolling for the Amazon Seller Masterclass${amountStr ? ` (${amountStr})` : ''}, but your checkout was not completed. Did you run into any payment or gateway issues? Let us know if you need any assistance or an alternate payment link!`;
+      }
+
+      return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    }
+
     function renderOrderTableRow(o) {
       const isPaid = o.status === 'CHARGED' || o.status === 'SUCCESS' || o.verified;
       const statusClass = isPaid ? 'charged' : (o.status === 'FAILED' ? 'failed' : 'pending');
@@ -2062,6 +2118,10 @@
         day: '2-digit', month: 'short', year: 'numeric',
         hour: '2-digit', minute: '2-digit', hour12: true
       }) : 'N/A';
+
+      const waBtnHtml = (!isPaid && o.customer_phone)
+        ? `<a href="${getWhatsAppFollowUpUrl(o)}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp-followup" title="Send WhatsApp follow-up to ${escapeHtml(o.customer_name || 'customer')}"><i class="fa-brands fa-whatsapp"></i></a>`
+        : '';
 
       return `
         <tr>
@@ -2077,7 +2137,7 @@
           <td>
             <div class="customer-info">
               <strong>${escapeHtml(o.customer_name || 'Guest User')}</strong>
-              <span>${escapeHtml(o.customer_email || '')} ${o.customer_phone ? '• ' + escapeHtml(o.customer_phone) : ''}</span>
+              <span>${escapeHtml(o.customer_email || '')} ${o.customer_phone ? '• ' + escapeHtml(o.customer_phone) + waBtnHtml : ''}</span>
               ${getCustomerLocationHtml(o)}
             </div>
           </td>
@@ -2099,6 +2159,10 @@
         day: '2-digit', month: 'short', year: 'numeric',
         hour: '2-digit', minute: '2-digit', hour12: true
       }) : 'N/A';
+
+      const waBtnHtml = (!isPaid && o.customer_phone)
+        ? `<a href="${getWhatsAppFollowUpUrl(o)}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp-followup" title="Send WhatsApp follow-up to ${escapeHtml(o.customer_name || 'customer')}"><i class="fa-brands fa-whatsapp"></i></a>`
+        : '';
 
       return `
         <div class="order-card">
@@ -2126,7 +2190,11 @@
               <strong class="order-customer-name">${escapeHtml(o.customer_name || 'Guest User')}</strong>
               <div class="order-customer-contacts">
                 ${o.customer_email ? `<a href="mailto:${escapeHtml(o.customer_email)}" class="customer-contact-link"><i class="fa-regular fa-envelope"></i> ${escapeHtml(o.customer_email)}</a>` : ''}
-                ${o.customer_phone ? `<a href="tel:${escapeHtml(o.customer_phone)}" class="customer-contact-link"><i class="fa-solid fa-phone"></i> ${escapeHtml(o.customer_phone)}</a>` : ''}
+                ${o.customer_phone ? `
+                  <div style="display:inline-flex; align-items:center;">
+                    <a href="tel:${escapeHtml(o.customer_phone)}" class="customer-contact-link"><i class="fa-solid fa-phone"></i> ${escapeHtml(o.customer_phone)}</a>
+                    ${waBtnHtml}
+                  </div>` : ''}
               </div>
               ${getCustomerLocationHtml(o)}
             </div>
