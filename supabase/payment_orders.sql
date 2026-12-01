@@ -49,6 +49,11 @@ alter table public.payment_orders add column if not exists fbclid text;
 alter table public.payment_orders add column if not exists referrer_url text;
 alter table public.payment_orders add column if not exists landing_page text;
 
+-- Migration: add email notification tracking columns
+alter table public.payment_orders add column if not exists email_sent_type text;
+alter table public.payment_orders add column if not exists email_sent_at timestamptz;
+alter table public.payment_orders add column if not exists email_message_id text;
+
 create unique index if not exists payment_orders_transaction_id_key
   on public.payment_orders (transaction_id)
   where transaction_id is not null;

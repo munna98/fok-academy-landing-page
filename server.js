@@ -5,6 +5,13 @@ const fs = require('fs');
 const crypto = require('crypto');
 const axios = require('axios');
 require('dotenv').config();
+const {
+  DEFAULT_WHATSAPP_SUPPORT_LINK,
+  DEFAULT_EMAIL_SETTINGS,
+  renderEmailContent,
+  getResendConfig,
+  sendResendEmail
+} = require('./lib/emailService');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -54,6 +61,34 @@ const ordersDB = new Map();
 
 const os = require('os');
 
+// Shared local JSON persistence helper (repo file + /tmp fallback for serverless)
+const readLocalJsonFiles = (primaryPath, tmpPath) => {
+  for (const filePath of [primaryPath, tmpPath]) {
+    try {
+      if (fs.existsSync(filePath)) {
+        return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      }
+    } catch (err) {
+      // Ignore error and check next path
+    }
+  }
+  return null;
+};
+
+const writeLocalJsonFiles = (primaryPath, tmpPath, payload) => {
+  let written = false;
+  const serialized = JSON.stringify(payload, null, 2);
+  for (const filePath of [primaryPath, tmpPath]) {
+    try {
+      fs.writeFileSync(filePath, serialized, 'utf8');
+      written = true;
+    } catch (err) {
+      // On serverless (Vercel/AWS Lambda), primaryPath is read-only; tmpPath may still succeed.
+    }
+  }
+  return written;
+};
+
 // Persistent Workshop Batch Settings Storage
 const BATCH_FILE_PATH = path.join(__dirname, 'batch-settings.json');
 const TMP_BATCH_FILE_PATH = path.join(os.tmpdir(), 'fok-batch-settings.json');
@@ -70,43 +105,6 @@ const DEFAULT_BATCH_SETTINGS = {
 };
 
 let inMemoryBatchSettings = null;
-
-const readLocalBatchFile = () => {
-  try {
-    if (fs.existsSync(BATCH_FILE_PATH)) {
-      const data = fs.readFileSync(BATCH_FILE_PATH, 'utf8');
-      return JSON.parse(data);
-    }
-  } catch (err) {
-    // Ignore error
-  }
-  try {
-    if (fs.existsSync(TMP_BATCH_FILE_PATH)) {
-      const data = fs.readFileSync(TMP_BATCH_FILE_PATH, 'utf8');
-      return JSON.parse(data);
-    }
-  } catch (err) {
-    // Ignore error
-  }
-  return null;
-};
-
-const writeLocalBatchFile = (settings) => {
-  let written = false;
-  try {
-    fs.writeFileSync(BATCH_FILE_PATH, JSON.stringify(settings, null, 2), 'utf8');
-    written = true;
-  } catch (err) {
-    // On serverless (Vercel/AWS Lambda), BATCH_FILE_PATH is read-only.
-  }
-  try {
-    fs.writeFileSync(TMP_BATCH_FILE_PATH, JSON.stringify(settings, null, 2), 'utf8');
-    written = true;
-  } catch (err) {
-    // Ignore error
-  }
-  return written;
-};
 
 const toDbBatchSettings = (settings) => ({
   id: 'default',
@@ -147,7 +145,7 @@ const getBatchSettings = async () => {
       const dbSettings = fromDbBatchSettings(response.data?.[0]);
       if (dbSettings) {
         inMemoryBatchSettings = dbSettings;
-        writeLocalBatchFile(dbSettings);
+        writeLocalJsonFiles(BATCH_FILE_PATH, TMP_BATCH_FILE_PATH, dbSettings);
         return dbSettings;
       }
     } catch (err) {
@@ -157,7 +155,7 @@ const getBatchSettings = async () => {
 
   if (inMemoryBatchSettings) return inMemoryBatchSettings;
 
-  const localSettings = readLocalBatchFile();
+  const localSettings = readLocalJsonFiles(BATCH_FILE_PATH, TMP_BATCH_FILE_PATH);
   if (localSettings) {
     inMemoryBatchSettings = localSettings;
     return localSettings;
@@ -186,7 +184,7 @@ const saveBatchSettings = async (newSettings) => {
         throw new Error('Supabase did not return the saved batch settings.');
       }
       inMemoryBatchSettings = savedSettings;
-      writeLocalBatchFile(savedSettings);
+      writeLocalJsonFiles(BATCH_FILE_PATH, TMP_BATCH_FILE_PATH, savedSettings);
       console.log('[Supabase Batch Settings Saved OK]');
       return savedSettings;
     } catch (err) {
@@ -195,10 +193,108 @@ const saveBatchSettings = async (newSettings) => {
     }
   }
 
-  if (!writeLocalBatchFile(updated)) {
+  if (!writeLocalJsonFiles(BATCH_FILE_PATH, TMP_BATCH_FILE_PATH, updated)) {
     throw new Error('Batch settings could not be saved to local storage. Configure Supabase for persistent storage.');
   }
   inMemoryBatchSettings = updated;
+  return updated;
+};
+
+// Persistent Auto-Email Settings Storage
+const EMAIL_FILE_PATH = path.join(__dirname, 'email-settings.json');
+const TMP_EMAIL_FILE_PATH = path.join(os.tmpdir(), 'fok-email-settings.json');
+
+let inMemoryEmailSettings = null;
+
+const toDbEmailSettings = (settings) => ({
+  id: 'default',
+  success_enabled: settings.successEnabled !== false,
+  failure_enabled: settings.failureEnabled !== false,
+  whatsapp_support_link: settings.whatsappSupportLink || DEFAULT_WHATSAPP_SUPPORT_LINK,
+  success_subject: settings.successSubject || DEFAULT_EMAIL_SETTINGS.successSubject,
+  success_body: settings.successBody || DEFAULT_EMAIL_SETTINGS.successBody,
+  failure_subject: settings.failureSubject || DEFAULT_EMAIL_SETTINGS.failureSubject,
+  failure_body: settings.failureBody || DEFAULT_EMAIL_SETTINGS.failureBody,
+  updated_at: settings.updatedAt || new Date().toISOString()
+});
+
+const fromDbEmailSettings = (row) => {
+  if (!row) return null;
+  return {
+    successEnabled: typeof row.success_enabled === 'boolean' ? row.success_enabled : DEFAULT_EMAIL_SETTINGS.successEnabled,
+    failureEnabled: typeof row.failure_enabled === 'boolean' ? row.failure_enabled : DEFAULT_EMAIL_SETTINGS.failureEnabled,
+    whatsappSupportLink: row.whatsapp_support_link || DEFAULT_WHATSAPP_SUPPORT_LINK,
+    successSubject: row.success_subject || DEFAULT_EMAIL_SETTINGS.successSubject,
+    successBody: row.success_body || DEFAULT_EMAIL_SETTINGS.successBody,
+    failureSubject: row.failure_subject || DEFAULT_EMAIL_SETTINGS.failureSubject,
+    failureBody: row.failure_body || DEFAULT_EMAIL_SETTINGS.failureBody,
+    updatedAt: row.updated_at || new Date().toISOString()
+  };
+};
+
+const getEmailSettings = async () => {
+  if (isSupabaseConfigured()) {
+    try {
+      const response = await axios.get(`${supabaseTableUrl('email_settings')}?id=eq.default&select=*`, {
+        headers: supabaseHeaders(),
+        timeout: 5000
+      });
+      const dbSettings = fromDbEmailSettings(response.data?.[0]);
+      if (dbSettings) {
+        inMemoryEmailSettings = dbSettings;
+        writeLocalJsonFiles(EMAIL_FILE_PATH, TMP_EMAIL_FILE_PATH, dbSettings);
+        return dbSettings;
+      }
+    } catch (err) {
+      console.warn('[Supabase Email Settings Warning]:', err.response?.data || err.message);
+    }
+  }
+
+  if (inMemoryEmailSettings) return inMemoryEmailSettings;
+
+  const localSettings = readLocalJsonFiles(EMAIL_FILE_PATH, TMP_EMAIL_FILE_PATH);
+  if (localSettings) {
+    inMemoryEmailSettings = { ...DEFAULT_EMAIL_SETTINGS, ...localSettings };
+    return inMemoryEmailSettings;
+  }
+
+  inMemoryEmailSettings = { ...DEFAULT_EMAIL_SETTINGS };
+  return inMemoryEmailSettings;
+};
+
+const saveEmailSettings = async (newSettings) => {
+  const current = await getEmailSettings();
+  const updated = {
+    ...DEFAULT_EMAIL_SETTINGS,
+    ...current,
+    ...newSettings,
+    updatedAt: new Date().toISOString()
+  };
+
+  if (isSupabaseConfigured()) {
+    try {
+      const response = await axios.post(`${supabaseTableUrl('email_settings')}?on_conflict=id`, toDbEmailSettings(updated), {
+        headers: supabaseHeaders('resolution=merge-duplicates,return=representation'),
+        timeout: 5000
+      });
+      const savedSettings = fromDbEmailSettings(response.data?.[0]);
+      if (!savedSettings) {
+        throw new Error('Supabase did not return the saved email settings.');
+      }
+      inMemoryEmailSettings = savedSettings;
+      writeLocalJsonFiles(EMAIL_FILE_PATH, TMP_EMAIL_FILE_PATH, savedSettings);
+      console.log('[Supabase Email Settings Saved OK]');
+      return savedSettings;
+    } catch (err) {
+      console.warn('[Supabase Save Email Settings Error]:', err.response?.data || err.message);
+      throw new Error('Email settings could not be saved to Supabase. Run supabase/email_settings.sql in Supabase SQL Editor and check service role permissions.');
+    }
+  }
+
+  if (!writeLocalJsonFiles(EMAIL_FILE_PATH, TMP_EMAIL_FILE_PATH, updated)) {
+    throw new Error('Email settings could not be saved to local storage. Configure Supabase for persistent storage.');
+  }
+  inMemoryEmailSettings = updated;
   return updated;
 };
 
@@ -390,6 +486,9 @@ const toDbOrder = (order) => ({
   fbclid: order.fbclid || null,
   referrer_url: order.referrerUrl || null,
   landing_page: order.landingPage || null,
+  email_sent_type: order.emailSentType || order.gatewayResponse?._emailNotification?.type || null,
+  email_sent_at: order.emailSentAt || order.gatewayResponse?._emailNotification?.sentAt || null,
+  email_message_id: order.emailMessageId || order.gatewayResponse?._emailNotification?.messageId || null,
   created_at: order.createdAt || new Date().toISOString(),
   updated_at: new Date().toISOString()
 });
@@ -426,9 +525,34 @@ const fromDbOrder = (row) => {
     fbclid: row.fbclid || null,
     referrerUrl: row.referrer_url || null,
     landingPage: row.landing_page || null,
+    emailSentType: row.email_sent_type || row.gateway_response?._emailNotification?.type || null,
+    emailSentAt: row.email_sent_at || row.gateway_response?._emailNotification?.sentAt || null,
+    emailMessageId: row.email_message_id || row.gateway_response?._emailNotification?.messageId || null,
     createdAt: row.created_at || null,
     updatedAt: row.updated_at || null
   };
+};
+
+const stripEmailTrackingColumns = (dbOrder) => {
+  const copy = { ...dbOrder };
+  delete copy.email_sent_type;
+  delete copy.email_sent_at;
+  delete copy.email_message_id;
+  return copy;
+};
+
+const stripAttributionColumns = (dbOrder) => {
+  const copy = { ...dbOrder };
+  delete copy.traffic_source;
+  delete copy.utm_source;
+  delete copy.utm_medium;
+  delete copy.utm_campaign;
+  delete copy.utm_content;
+  delete copy.utm_term;
+  delete copy.fbclid;
+  delete copy.referrer_url;
+  delete copy.landing_page;
+  return copy;
 };
 
 const saveOrder = async (order) => {
@@ -439,34 +563,34 @@ const saveOrder = async (order) => {
     return order;
   }
 
-  try {
-    const response = await axios.post(`${supabaseTableUrl()}?on_conflict=order_id`, toDbOrder(order), {
+  const upsertOrder = (payload) =>
+    axios.post(`${supabaseTableUrl()}?on_conflict=order_id`, payload, {
       headers: supabaseHeaders('resolution=merge-duplicates,return=representation')
     });
 
+  const fullPayload = toDbOrder(order);
+
+  try {
+    const response = await upsertOrder(fullPayload);
     console.log(`[Supabase Save OK] Order ${order.orderId} persisted`);
     return fromDbOrder(response.data?.[0]) || order;
   } catch (error) {
     const errorMsg = error.response?.data?.message || '';
-    if (errorMsg.includes('traffic_source') || error.response?.data?.code === '42703' || errorMsg.includes('column')) {
-      console.warn(`[Supabase Save Notice] Schema missing attribution columns; saving basic order for ${order.orderId}`);
-      const basicOrder = { ...toDbOrder(order) };
-      delete basicOrder.traffic_source;
-      delete basicOrder.utm_source;
-      delete basicOrder.utm_medium;
-      delete basicOrder.utm_campaign;
-      delete basicOrder.utm_content;
-      delete basicOrder.utm_term;
-      delete basicOrder.fbclid;
-      delete basicOrder.referrer_url;
-      delete basicOrder.landing_page;
+    const isMissingColumn = error.response?.data?.code === '42703' || errorMsg.includes('column');
+    if (isMissingColumn) {
+      // Retry without newer email tracking columns first so attribution columns are preserved
+      const withoutEmail = stripEmailTrackingColumns(fullPayload);
       try {
-        const fallbackRes = await axios.post(`${supabaseTableUrl()}?on_conflict=order_id`, basicOrder, {
-          headers: supabaseHeaders('resolution=merge-duplicates,return=representation')
-        });
-        return fromDbOrder(fallbackRes.data?.[0]) || order;
-      } catch (fallbackErr) {
-        console.error('[Supabase Fallback Save Error]:', fallbackErr.response?.data || fallbackErr.message);
+        const resNoEmail = await upsertOrder(withoutEmail);
+        return fromDbOrder(resNoEmail.data?.[0]) || order;
+      } catch (emailFallbackErr) {
+        try {
+          const basicOrder = stripAttributionColumns(withoutEmail);
+          const fallbackRes = await upsertOrder(basicOrder);
+          return fromDbOrder(fallbackRes.data?.[0]) || order;
+        } catch (fallbackErr) {
+          console.error('[Supabase Fallback Save Error]:', fallbackErr.response?.data || fallbackErr.message);
+        }
       }
     }
     console.error('[Supabase Save Order Error]:', error.response?.data || error.message);
@@ -499,6 +623,115 @@ const getStoredOrder = async (orderId) => {
     console.error('[Supabase Get Order Error]:', error.response?.data || error.message);
     return null;
   }
+};
+
+const SUCCESS_ORDER_STATUSES = ['CHARGED', 'SUCCESS', 'COMPLETED'];
+const FAILURE_ORDER_STATUSES = [
+  'FAILED',
+  'DECLINED',
+  'REJECTED',
+  'AUTHENTICATION_FAILED',
+  'FAILURE',
+  'CANCELLED',
+  'USER_DROPPED',
+  'ABORTED',
+  'CANCEL',
+  'EXPIRED'
+];
+
+const inFlightOrderEmails = new Map();
+
+const resolveOrderEmailOutcome = (order) => {
+  if (!order) return null;
+  const normStatus = String(order.status || '').toUpperCase();
+  if (SUCCESS_ORDER_STATUSES.includes(normStatus) && order.verified !== false) {
+    return 'SUCCESS';
+  }
+  if (FAILURE_ORDER_STATUSES.includes(normStatus)) {
+    return 'FAILURE';
+  }
+  return null;
+};
+
+/**
+ * Automatically sends a confirmation or payment-assistance email via Resend
+ * once an order reaches a terminal checkout outcome, with deduplication.
+ */
+const maybeSendOrderEmail = async (order) => {
+  if (!order || !order.orderId) return { skipped: true, reason: 'Missing order' };
+
+  const emailType = resolveOrderEmailOutcome(order);
+  if (!emailType) return { skipped: true, reason: 'Order not in terminal email status' };
+
+  if (!order.customerEmail) {
+    return { skipped: true, reason: 'Order has no customerEmail' };
+  }
+
+  const alreadySentType = order.emailSentType || order.gatewayResponse?._emailNotification?.type || null;
+  if (alreadySentType === 'SUCCESS' || alreadySentType === emailType) {
+    return { skipped: true, reason: `Already sent ${alreadySentType} email` };
+  }
+
+  const lockKey = `${order.orderId}:${emailType}`;
+  if (inFlightOrderEmails.has(lockKey)) {
+    return inFlightOrderEmails.get(lockKey);
+  }
+
+  const sendPromise = (async () => {
+    try {
+      const [emailSettings, batch] = await Promise.all([getEmailSettings(), getBatchSettings()]);
+      if (emailType === 'SUCCESS' && emailSettings.successEnabled === false) {
+        return { skipped: true, reason: 'Success auto-email disabled in admin settings' };
+      }
+      if (emailType === 'FAILURE' && emailSettings.failureEnabled === false) {
+        return { skipped: true, reason: 'Failure auto-email disabled in admin settings' };
+      }
+
+      const { subject, html, text } = renderEmailContent({
+        type: emailType,
+        order,
+        batch,
+        emailSettings
+      });
+
+      const sendResult = await sendResendEmail({
+        to: order.customerEmail,
+        subject,
+        html,
+        text
+      });
+
+      if (sendResult.sent) {
+        const sentAt = new Date().toISOString();
+        order.emailSentType = emailType;
+        order.emailSentAt = sentAt;
+        order.emailMessageId = sendResult.id || null;
+        order.gatewayResponse = {
+          ...(order.gatewayResponse && typeof order.gatewayResponse === 'object' ? order.gatewayResponse : {}),
+          _emailNotification: {
+            type: emailType,
+            sentAt,
+            messageId: sendResult.id || null
+          }
+        };
+        await saveOrder(order);
+        console.log(`[Resend Auto-Email Sent] ${emailType} email sent to ${order.customerEmail} for order ${order.orderId}`);
+      } else {
+        console.warn(`[Resend Auto-Email Skipped] Order ${order.orderId}: ${sendResult.reason}`);
+      }
+
+      return sendResult;
+    } catch (err) {
+      const errDetail = err.response?.data || err.message;
+      console.error(`[Resend Auto-Email Error] Order ${order.orderId} (${emailType}):`, errDetail);
+      return { sent: false, error: errDetail };
+    } finally {
+      inFlightOrderEmails.delete(lockKey);
+    }
+  })();
+
+  inFlightOrderEmails.set(lockKey, sendPromise);
+  return sendPromise;
 };
 
 const CHECKOUT_SESSION_SECRET = process.env.HDFC_RESPONSE_SECRET || process.env.SESSION_SECRET || 'fok_academy_checkout_hmac_secret_2026';
@@ -1000,6 +1233,9 @@ app.get('/api/verify-payment', async (req, res) => {
     order.verified = ['CHARGED', 'SUCCESS', 'COMPLETED'].includes(String(order.status).toUpperCase()) && Boolean(order.verified !== false);
     await saveOrder(order);
 
+    // Send automatic confirmation / payment-assistance email via Resend
+    await maybeSendOrderEmail(order);
+
     const batch = await getBatchSettings();
     const responsePayload = {
       success: true,
@@ -1058,6 +1294,7 @@ app.all(['/api/payment-webhook', '/payment-webhook'], async (req, res) => {
       const syncResult = await syncOrderWithHdfc(order_id, { source: 'webhook' });
       if (syncResult && syncResult.success) {
         console.log(`[HDFC Webhook S2S Success] Order ${order_id} verified as ${syncResult.order.status}`);
+        await maybeSendOrderEmail(syncResult.order);
         return res.status(200).json({ status: 'OK', synced: true, order_id });
       }
 
@@ -1090,6 +1327,7 @@ app.all(['/api/payment-webhook', '/payment-webhook'], async (req, res) => {
           }
         }
         await saveOrder(order);
+        await maybeSendOrderEmail(order);
         console.log(`[HDFC Webhook Fallback OK] Order ${order_id} updated to ${order.status}`);
       }
     }
@@ -1257,6 +1495,8 @@ app.post('/api/admin/sync-order', async (req, res) => {
       });
     }
 
+    await maybeSendOrderEmail(result.order);
+
     return res.json({
       success: true,
       message: `Order ${orderId} updated to ${result.order.status}.`,
@@ -1396,6 +1636,176 @@ app.post('/api/admin/batch-dates', async (req, res) => {
   }
 });
 
+/**
+ * GET /api/admin/email-settings
+ * Authenticated admin endpoint returning current auto-email templates, defaults, batch context, and Resend status
+ */
+app.get('/api/admin/email-settings', async (req, res) => {
+  try {
+    const user = await getAdminUserFromRequest(req);
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+
+    const [settings, batch] = await Promise.all([getEmailSettings(), getBatchSettings()]);
+    const resend = getResendConfig();
+
+    return res.json({
+      success: true,
+      settings,
+      defaults: DEFAULT_EMAIL_SETTINGS,
+      batch,
+      resend: {
+        configured: resend.configured,
+        apiKeyConfigured: Boolean(resend.apiKey),
+        fromEmailConfigured: Boolean(resend.fromEmail),
+        fromEmail: resend.fromEmail || ''
+      }
+    });
+  } catch (error) {
+    console.error('[Admin Get Email Settings Error]:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to load email settings.'
+    });
+  }
+});
+
+/**
+ * POST /api/admin/email-settings
+ * Authenticated admin endpoint to update auto-email subject/body templates
+ */
+app.post('/api/admin/email-settings', async (req, res) => {
+  try {
+    const user = await getAdminUserFromRequest(req);
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+
+    const {
+      successEnabled,
+      failureEnabled,
+      whatsappSupportLink,
+      successSubject,
+      successBody,
+      failureSubject,
+      failureBody
+    } = req.body || {};
+
+    if (!String(successSubject || '').trim() || !String(successBody || '').trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Success email subject and body are required.'
+      });
+    }
+
+    if (!String(failureSubject || '').trim() || !String(failureBody || '').trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Failure email subject and body are required.'
+      });
+    }
+
+    const updated = await saveEmailSettings({
+      successEnabled: successEnabled !== false,
+      failureEnabled: failureEnabled !== false,
+      whatsappSupportLink: String(whatsappSupportLink || '').trim() || DEFAULT_WHATSAPP_SUPPORT_LINK,
+      successSubject: String(successSubject).trim(),
+      successBody: String(successBody).replace(/\r\n/g, '\n').trim(),
+      failureSubject: String(failureSubject).trim(),
+      failureBody: String(failureBody).replace(/\r\n/g, '\n').trim()
+    });
+
+    console.log('[Admin Email Settings Updated]');
+    return res.json({
+      success: true,
+      message: 'Email settings updated successfully.',
+      settings: updated
+    });
+  } catch (error) {
+    console.error('[Admin Save Email Settings Error]:', error.message);
+    return res.status(503).json({
+      success: false,
+      message: error.message || 'Failed to update email settings.'
+    });
+  }
+});
+
+/**
+ * POST /api/admin/test-email
+ * Authenticated admin endpoint to send a test email using the current or draft template via Resend
+ */
+app.post('/api/admin/test-email', async (req, res) => {
+  try {
+    const user = await getAdminUserFromRequest(req);
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+
+    const { type = 'SUCCESS', toEmail, sampleName, draftSettings } = req.body || {};
+    const normalizedType = String(type).toUpperCase() === 'FAILURE' ? 'FAILURE' : 'SUCCESS';
+    const targetEmail = String(toEmail || user.email || '').trim();
+
+    if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid recipient email address.' });
+    }
+
+    const resend = getResendConfig();
+    if (!resend.configured) {
+      return res.status(400).json({
+        success: false,
+        message: 'RESEND_API_KEY and RESEND_FROM_EMAIL must be configured in .env before sending test emails.'
+      });
+    }
+
+    const [savedSettings, batch] = await Promise.all([getEmailSettings(), getBatchSettings()]);
+    const effectiveSettings = draftSettings && typeof draftSettings === 'object'
+      ? { ...savedSettings, ...draftSettings }
+      : savedSettings;
+
+    const sampleOrder = {
+      orderId: 'FOKTEST123456',
+      customerName: String(sampleName || 'Alex Kumar').trim() || 'Participant',
+      customerEmail: targetEmail,
+      amount: 499
+    };
+
+    const { subject, html, text } = renderEmailContent({
+      type: normalizedType,
+      order: sampleOrder,
+      batch,
+      emailSettings: effectiveSettings
+    });
+
+    const result = await sendResendEmail({
+      to: targetEmail,
+      subject: `[TEST] ${subject}`,
+      html,
+      text
+    });
+
+    if (!result.sent) {
+      return res.status(400).json({
+        success: false,
+        message: result.reason || 'Test email could not be sent.'
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: `Test ${normalizedType.toLowerCase()} email sent to ${targetEmail}.`,
+      id: result.id
+    });
+  } catch (error) {
+    const resendError = error.response?.data?.message || error.response?.data?.error || error.message;
+    console.error('[Admin Test Email Error]:', error.response?.data || error.message);
+    return res.status(502).json({
+      success: false,
+      message: `Resend API error: ${resendError}`
+    });
+  }
+});
+
 // Accept HDFC/Juspay browser returns, then redirect to the user-facing status page.
 app.all('/api/payment-return', async (req, res) => {
   const body = req.body || {};
@@ -1474,6 +1884,10 @@ app.get('/admin', (req, res) => {
 
 app.get('/admin-batch', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin-batch.html'));
+});
+
+app.get('/admin-email', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin-email.html'));
 });
 
 // Fallback route to serve main landing page

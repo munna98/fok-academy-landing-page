@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Manage Auto-Email Templates for Payment Success & Failure | FOK Academy Admin" />
+  <title>Email Settings | FOK Academy Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(circle at top left, rgba(231, 169, 21, 0.12), transparent 28%),
+        linear-gradient(180deg, #fffdf7 0%, #fbfaf7 50%, #f4f1e8 100%);
+      color: var(--ink);
+    }
+
+    .admin-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .admin-header {
+      background: rgba(251, 250, 247, 0.96);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(25, 50, 76, 0.08);
+      padding: 16px 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .admin-header-container {
+      width: min(1280px, calc(100% - 40px));
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .admin-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .admin-brand img {
+      height: 48px;
+      width: auto;
+    }
+
+    .admin-brand strong {
+      display: block;
+      font-family: "Manrope", sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .admin-brand span {
+      display: block;
+      margin-top: 3px;
+      font-family: "Manrope", sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      color: var(--gold);
+      line-height: 1;
+    }
+
+    .admin-user-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #f1f5f9;
+      color: var(--navy);
+      border: 1px solid #cbd5e1;
+      padding: 8px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+
+    .btn-nav-link:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-nav-active {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--gold);
+      color: var(--navy-2);
+      border: 1px solid var(--gold);
+      padding: 8px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 4px 14px rgba(231, 169, 21, 0.25);
+    }
+
+    .admin-user-info {
+      font-size: 13px;
+      color: #5f6f81;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-logout {
+      background: rgba(239, 68, 68, 0.08);
+      color: #dc2626;
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      padding: 8px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-logout:hover {
+      background: rgba(239, 68, 68, 0.15);
+    }
+
+    .admin-main {
+      width: min(1280px, calc(100% - 40px));
+      margin: 36px auto 60px;
+      flex: 1;
+    }
+
+    .dashboard-title-area {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .dashboard-title-area h1 {
+      margin: 0;
+      font-family: "Manrope", sans-serif;
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.03em;
+    }
+
+    .dashboard-title-area p {
+      margin: 4px 0 0;
+      font-size: 14px;
+      color: #5f6f81;
+      max-width: 720px;
+    }
+
+    .resend-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .resend-status-pill.ready {
+      background: #ecfdf5;
+      color: #065f46;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .resend-status-pill.missing {
+      background: #fffbeb;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+
+    .email-layout-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .email-card {
+      background: white;
+      border: 1px solid rgba(25, 50, 76, 0.09);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 16px 50px rgba(14, 33, 53, 0.06);
+      margin-bottom: 24px;
+    }
+
+    .section-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: "Manrope", sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 0;
+    }
+
+    .badge-outcome {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .badge-outcome.success {
+      background: #ecfdf5;
+      color: #059669;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .badge-outcome.failure {
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid rgba(239, 68, 68, 0.25);
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy);
+      cursor: pointer;
+    }
+
+    .toggle-label input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      padding: 12px 14px;
+      border: 1px solid rgba(25, 50, 76, 0.16);
+      border-radius: 14px;
+      font-size: 13.5px;
+      font-family: inherit;
+      color: var(--navy);
+      background: white;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+    .form-group textarea {
+      min-height: 260px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 4px rgba(231, 169, 21, 0.15);
+    }
+
+    .form-group small {
+      font-size: 11.5px;
+      color: #64748b;
+    }
+
+    .btn-reset-template {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .btn-reset-template:hover {
+      background: #e2e8f0;
+      color: var(--navy);
+    }
+
+    .placeholder-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .placeholder-chip {
+      background: rgba(231, 169, 21, 0.12);
+      color: var(--navy);
+      border: 1px solid rgba(231, 169, 21, 0.38);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .placeholder-chip:hover {
+      background: rgba(231, 169, 21, 0.28);
+    }
+
+    .form-actions-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .btn-save-email {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--gold);
+      color: var(--navy-2);
+      border: none;
+      padding: 14px 28px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(231, 169, 21, 0.3);
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .btn-save-email:hover {
+      background: var(--gold-2);
+      transform: translateY(-2px);
+    }
+
+    .btn-save-email:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .save-feedback {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .save-feedback.success { color: #059669; }
+    .save-feedback.error { color: #dc2626; }
+
+    /* Right Preview & Test Column */
+    .preview-sticky {
+      position: sticky;
+      top: 96px;
+    }
+
+    .preview-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .preview-tab-btn {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(25, 50, 76, 0.14);
+      background: white;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .preview-tab-btn.active {
+      background: var(--navy);
+      color: white;
+      border-color: var(--navy);
+    }
+
+    .email-preview-shell {
+      background: #f4f1e8;
+      border: 1px solid rgba(25, 50, 76, 0.12);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .email-preview-subject {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      color: var(--navy);
+    }
+
+    .email-preview-subject span {
+      color: #64748b;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+
+    .email-preview-paper {
+      background: white;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(14, 33, 53, 0.08);
+    }
+
+    .email-preview-header {
+      background: #0e2135;
+      padding: 16px 20px;
+      border-bottom: 4px solid #e7a915;
+      color: white;
+    }
+
+    .email-preview-header strong {
+      font-family: "Manrope", sans-serif;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .email-preview-header strong span {
+      color: #e7a915;
+    }
+
+    .email-preview-header small {
+      display: block;
+      color: #cbd5e1;
+      font-size: 11px;
+      margin-top: 2px;
+    }
+
+    .email-preview-body {
+      padding: 20px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #1e293b;
+      max-height: 440px;
+      overflow-y: auto;
+    }
+
+    .email-preview-body p {
+      margin: 0 0 12px 0;
+    }
+
+    .email-preview-body ul {
+      margin: 0 0 12px 0;
+      padding-left: 20px;
+    }
+
+    .email-preview-body li {
+      margin-bottom: 4px;
+    }
+
+    .test-email-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .test-email-row input {
+      flex: 1;
+      padding: 11px 14px;
+      border: 1px solid rgba(25, 50, 76, 0.16);
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+
+    .btn-send-test {
+      background: var(--navy);
+      color: white;
+      border: none;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-send-test:hover {
+      background: var(--navy-2);
+    }
+
+    .btn-send-test:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 992px) {
+      .email-layout-grid {
+        grid-template-columns: 1fr;
+      }
+      .preview-sticky {
+        position: static;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .admin-header-container {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .test-email-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-shell">
+    <header class="admin-header">
+      <div class="admin-header-container">
+        <div class="admin-brand">
+          <img src="assets/fok-logo.png" alt="FOK Academy Logo" />
+          <div>
+            <strong>FOK</strong>
+            <span>ACADEMY</span>
+          </div>
+        </div>
+
+        <div class="admin-user-bar">
+          <a href="admin.html" class="btn-nav-link">
+            <i class="fa-solid fa-list-check"></i> Orders Dashboard
+          </a>
+          <a href="admin-batch.html" class="btn-nav-link">
+            <i class="fa-solid fa-gear"></i> Batch & WhatsApp Settings
+          </a>
+          <a href="admin-email.html" class="btn-nav-active">
+            <i class="fa-solid fa-envelope"></i> Email Settings
+          </a>
+          <div class="admin-user-info">
+            <i class="fa-solid fa-user-shield text-gold"></i>
+            <span id="adminUserEmail">Admin</span>
+          </div>
+          <button id="btnLogout" class="btn-logout">
+            <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <div class="dashboard-title-area">
+        <div>
+          <h1>Auto-Email Settings (Resend)</h1>
+          <p>Customize the automatic email subject and body sent to students after checkout payment success or failure.</p>
+        </div>
+        <div id="resendStatusPill" class="resend-status-pill missing">
+          <i class="fa-solid fa-circle-notch fa-spin"></i> Checking Resend configuration...
+        </div>
+      </div>
+
+      <div class="email-layout-grid">
+        <!-- Left Form Column -->
+        <div>
+          <form id="emailSettingsForm">
+            <!-- General & Variables Card -->
+            <div class="email-card">
+              <div class="section-header-row">
+                <h2 class="section-title">
+                  <i class="fa-brands fa-whatsapp" style="color: #25d366;"></i> Support Link & Dynamic Variables
+                </h2>
+              </div>
+
+              <div class="form-group">
+                <label for="inputWhatsappSupportLink">WhatsApp Support Link (<code>{{whatsapp_support_link}}</code>)</label>
+                <input type="url" id="inputWhatsappSupportLink" placeholder="https://wa.me/918590916585?text=..." required />
+                <small>Used when your email contains <code>[Message Our Team]({{whatsapp_support_link}})</code>.</small>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Click any placeholder to insert into the focused email field:</label>
+                <div class="placeholder-chips" id="placeholderChips">
+                  <button type="button" class="placeholder-chip" data-token="{{name}}">{{name}}</button>
+                  <button type="button" class="placeholder-chip" data-token="{{batch_title}}">{{batch_title}}</button>
+                  <button type="button" class="placeholder-chip" data-token="{{batch_dates}}">{{batch_dates}}</button>
+                  <button type="button" class="placeholder-chip" data-token="{{batch_timing}}">{{batch_timing}}</button>
+                  <button type="button" class="placeholder-chip" data-token="{{batch_mode}}">{{batch_mode}}</button>
+                  <button type="button" class="placeholder-chip" data-token="{{whatsapp_support_link}}">{{whatsapp_support_link}}</button>
+                  <button type="button" class="placeholder-chip" data-token="{{whatsapp_group_link}}">{{whatsapp_group_link}}</button>
+                  <button type="button" class="placeholder-chip" data-token="{{order_id}}">{{order_id}}</button>
+                  <button type="button" class="placeholder-chip" data-token="{{amount}}">{{amount}}</button>
+                </div>
+                <small style="margin-top: 8px; display: block;">Supports clickable links like <code>[Message Our Team]({{whatsapp_support_link}})</code> and bullet lists starting with <code>* </code>.</small>
+              </div>
+            </div>
+
+            <!-- Success Email Card -->
+            <div class="email-card">
+              <div class="section-header-row">
+                <h2 class="section-title">
+                  <i class="fa-solid fa-circle-check" style="color: #10b981;"></i> Payment Success Email
+                  <span class="badge-outcome success">Success</span>
+                </h2>
+                <label class="toggle-label">
+                  <input type="checkbox" id="toggleSuccessEnabled" checked />
+                  Auto-send on payment success
+                </label>
+              </div>
+
+              <div class="form-group">
+                <label for="inputSuccessSubject">Email Subject</label>
+                <input type="text" id="inputSuccessSubject" required />
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="inputSuccessBody">
+                  <span>Email Body</span>
+                  <button type="button" class="btn-reset-template" id="btnResetSuccess">Reset to Default</button>
+                </label>
+                <textarea id="inputSuccessBody" required></textarea>
+              </div>
+            </div>
+
+            <!-- Failure Email Card -->
+            <div class="email-card">
+              <div class="section-header-row">
+                <h2 class="section-title">
+                  <i class="fa-solid fa-circle-exclamation" style="color: #ef4444;"></i> Payment Failure / Cancelled Email
+                  <span class="badge-outcome failure">Failure</span>
+                </h2>
+                <label class="toggle-label">
+                  <input type="checkbox" id="toggleFailureEnabled" checked />
+                  Auto-send on payment failure
+                </label>
+              </div>
+
+              <div class="form-group">
+                <label for="inputFailureSubject">Email Subject</label>
+                <input type="text" id="inputFailureSubject" required />
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="inputFailureBody">
+                  <span>Email Body</span>
+                  <button type="button" class="btn-reset-template" id="btnResetFailure">Reset to Default</button>
+                </label>
+                <textarea id="inputFailureBody" required></textarea>
+              </div>
+            </div>
+
+            <div class="form-actions-bar">
+              <button type="submit" id="btnSaveEmailSettings" class="btn-save-email">
+                <i class="fa-solid fa-floppy-disk" id="saveEmailIcon"></i> Save Email Settings
+              </button>
+              <span id="emailSaveFeedback" class="save-feedback"></span>
+            </div>
+          </form>
+        </div>
+
+        <!-- Right Live Preview & Test Send Column -->
+        <div class="preview-sticky">
+          <div class="email-card">
+            <div class="section-header-row" style="margin-bottom: 14px;">
+              <h2 class="section-title" style="font-size: 16px;">
+                <i class="fa-solid fa-eye text-gold"></i> Live Email Preview
+              </h2>
+            </div>
+
+            <div class="preview-tabs">
+              <button type="button" class="preview-tab-btn active" data-preview="SUCCESS">
+                <i class="fa-solid fa-check"></i> Success Email
+              </button>
+              <button type="button" class="preview-tab-btn" data-preview="FAILURE">
+                <i class="fa-solid fa-xmark"></i> Failure Email
+              </button>
+            </div>
+
+            <div class="email-preview-shell">
+              <div class="email-preview-subject">
+                <span>Subject:</span> <strong id="previewSubjectText">Loading...</strong>
+              </div>
+              <div class="email-preview-paper">
+                <div class="email-preview-header">
+                  <strong>FOK <span>ACADEMY</span></strong>
+                  <small>2-Day Amazon Seller Workshop</small>
+                </div>
+                <div class="email-preview-body" id="previewEmailBody"></div>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label for="inputTestEmailAddress">Send Test Email (<span id="testModeLabel">Success</span> Template)</label>
+              <div class="test-email-row">
+                <input type="email" id="inputTestEmailAddress" placeholder="you@example.com" />
+                <button type="button" id="btnSendTestEmail" class="btn-send-test">
+                  <i class="fa-solid fa-paper-plane" id="sendTestIcon"></i> Send Test
+                </button>
+              </div>
+              <small>Sends the currently previewed template using your current Batch Settings.</small>
+            </div>
+            <div id="testEmailFeedback" class="save-feedback" style="min-height: 20px;"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let currentBatch = {
+      dates: 'December 5 & 6, 2026',
+      month: 'Batch 12',
+      timing: '7:30 PM – 9:00 PM IST',
+      mode: 'Live Online via Zoom',
+      whatsappLink: 'https://chat.whatsapp.com/'
+    };
+    let defaultTemplates = null;
+    let activePreviewType = 'SUCCESS';
+    let lastFocusedInput = null;
+
+    const escapeHtml = (str = '') =>
+      String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const sanitizeUrl = (raw = '') => {
+      const t = String(raw).trim();
+      if (/^https?:\/\//i.test(t)) return t;
+      if (/^www\./i.test(t)) return 'https://' + t;
+      return '';
+    };
+
+    function getDraftSettings() {
+      return {
+        successEnabled: document.getElementById('toggleSuccessEnabled').checked,
+        failureEnabled: document.getElementById('toggleFailureEnabled').checked,
+        whatsappSupportLink: document.getElementById('inputWhatsappSupportLink').value.trim(),
+        successSubject: document.getElementById('inputSuccessSubject').value,
+        successBody: document.getElementById('inputSuccessBody').value,
+        failureSubject: document.getElementById('inputFailureSubject').value,
+        failureBody: document.getElementById('inputFailureBody').value
+      };
+    }
+
+    function buildVariables(draft) {
+      return {
+        name: 'Rahul Sharma',
+        student_name: 'Rahul Sharma',
+        participant_name: 'Rahul Sharma',
+        batch_title: currentBatch.month || 'Upcoming Batch',
+        batch_month: currentBatch.month || 'Upcoming Batch',
+        batch: currentBatch.month || 'Upcoming Batch',
+        batch_dates: currentBatch.dates || 'December 5 & 6, 2026',
+        dates: currentBatch.dates || 'December 5 & 6, 2026',
+        batch_timing: currentBatch.timing || '7:30 PM – 9:00 PM IST',
+        timing: currentBatch.timing || '7:30 PM – 9:00 PM IST',
+        time: currentBatch.timing || '7:30 PM – 9:00 PM IST',
+        batch_mode: currentBatch.mode || 'Live Online via Zoom',
+        mode: currentBatch.mode || 'Live Online via Zoom',
+        whatsapp_support_link: draft.whatsappSupportLink || 'https://wa.me/918590916585',
+        support_link: draft.whatsappSupportLink || 'https://wa.me/918590916585',
+        whatsapp_group_link: currentBatch.whatsappLink || 'https://chat.whatsapp.com/...',
+        whatsapp_link: currentBatch.whatsappLink || 'https://chat.whatsapp.com/...',
+        order_id: 'FOK1733089200123',
+        amount: '499'
+      };
+    }
+
+    function interpolate(template, vars) {
+      return String(template || '').replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}|\{\s*([a-zA-Z0-9_]+)\s*\}/g, (m, d, s) => {
+        const key = (d || s || '').toLowerCase();
+        return Object.prototype.hasOwnProperty.call(vars, key) ? vars[key] : m;
+      });
+    }
+
+    function formatPreviewInline(line) {
+      const tokens = [];
+      const linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
+      let lastIndex = 0;
+      let match;
+      while ((match = linkRegex.exec(line)) !== null) {
+        if (match.index > lastIndex) tokens.push({ type: 'text', value: line.slice(lastIndex, match.index) });
+        const safe = sanitizeUrl(match[2]);
+        if (safe) tokens.push({ type: 'link', label: match[1], url: safe });
+        else tokens.push({ type: 'text', value: match[0] });
+        lastIndex = match.index + match[0].length;
+      }
+      if (lastIndex < line.length) tokens.push({ type: 'text', value: line.slice(lastIndex) });
+
+      return tokens.map((tok) => {
+        if (tok.type === 'link') {
+          const isWa = /wa\.me|whatsapp\.com/i.test(tok.url);
+          const color = isWa ? '#15803d' : '#1d4ed8';
+          return `<a href="${escapeHtml(tok.url)}" target="_blank" rel="noopener noreferrer" style="color:${color};font-weight:700;text-decoration:underline;">${escapeHtml(tok.label)}</a>`;
+        }
+        return escapeHtml(tok.value).replace(/(https?:\/\/[^\s<]+|www\.fokacademy\.com)/gi, (u) => {
+          const safe = sanitizeUrl(u);
+          return safe ? `<a href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8;text-decoration:underline;">${u}</a>` : u;
+        });
+      }).join('');
+    }
+
+    function renderLivePreview() {
+      const draft = getDraftSettings();
+      const vars = buildVariables(draft);
+      const isSuccess = activePreviewType === 'SUCCESS';
+      const subjectTpl = isSuccess ? draft.successSubject : draft.failureSubject;
+      const bodyTpl = isSuccess ? draft.successBody : draft.failureBody;
+
+      document.getElementById('previewSubjectText').textContent = interpolate(subjectTpl, vars);
+      document.getElementById('testModeLabel').textContent = isSuccess ? 'Success' : 'Failure';
+
+      const interpolatedBody = interpolate(bodyTpl, vars).replace(/\r\n/g, '\n');
+      const blocks = interpolatedBody.split(/\n{2,}/);
+      const parts = [];
+
+      for (const block of blocks) {
+        const lines = block.split('\n').map((l) => l.trimEnd()).filter((l) => l.trim() !== '');
+        let i = 0;
+        while (i < lines.length) {
+          if (/^\*\s+/.test(lines[i])) {
+            const items = [];
+            while (i < lines.length && /^\*\s+/.test(lines[i])) {
+              items.push(`<li>${formatPreviewInline(lines[i].replace(/^\*\s+/, ''))}</li>`);
+              i++;
+            }
+            parts.push(`<ul>${items.join('')}</ul>`);
+          } else {
+            const pLines = [];
+            while (i < lines.length && !/^\*\s+/.test(lines[i])) {
+              pLines.push(formatPreviewInline(lines[i]));
+              i++;
+            }
+            parts.push(`<p>${pLines.join('<br />')}</p>`);
+          }
+        }
+      }
+
+      document.getElementById('previewEmailBody').innerHTML = parts.join('');
+    }
+
+    function populateForm(settings) {
+      document.getElementById('toggleSuccessEnabled').checked = settings.successEnabled !== false;
+      document.getElementById('toggleFailureEnabled').checked = settings.failureEnabled !== false;
+      document.getElementById('inputWhatsappSupportLink').value = settings.whatsappSupportLink || '';
+      document.getElementById('inputSuccessSubject').value = settings.successSubject || '';
+      document.getElementById('inputSuccessBody').value = settings.successBody || '';
+      document.getElementById('inputFailureSubject').value = settings.failureSubject || '';
+      document.getElementById('inputFailureBody').value = settings.failureBody || '';
+      renderLivePreview();
+    }
+
+    function updateResendStatusPill(resend) {
+      const pill = document.getElementById('resendStatusPill');
+      if (resend?.configured) {
+        pill.className = 'resend-status-pill ready';
+        pill.innerHTML = `<i class="fa-solid fa-circle-check"></i> Resend Active (${escapeHtml(resend.fromEmail)})`;
+      } else {
+        pill.className = 'resend-status-pill missing';
+        pill.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Set RESEND_API_KEY &amp; RESEND_FROM_EMAIL in .env`;
+      }
+    }
+
+    async function checkAuthAndLoad() {
+      try {
+        const meRes = await fetch('/api/admin/me', { credentials: 'include' });
+        const meCt = meRes.headers.get('content-type') || '';
+        if (!meRes.ok || !meCt.includes('application/json')) {
+          window.location.replace('/admin-login.html');
+          return;
+        }
+        const meData = await meRes.json();
+        if (meData.user?.email) {
+          document.getElementById('adminUserEmail').textContent = meData.user.email;
+          document.getElementById('inputTestEmailAddress').value = meData.user.email;
+        }
+
+        const res = await fetch('/api/admin/email-settings?_t=' + Date.now(), {
+          credentials: 'include',
+          cache: 'no-store'
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.batch) currentBatch = data.batch;
+          if (data.defaults) defaultTemplates = data.defaults;
+          updateResendStatusPill(data.resend);
+          if (data.settings) populateForm(data.settings);
+        }
+      } catch (err) {
+        console.error('Load email settings error:', err);
+        window.location.replace('/admin-login.html');
+      }
+    }
+
+    async function handleSaveSettings(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSaveEmailSettings');
+      const icon = document.getElementById('saveEmailIcon');
+      const feedback = document.getElementById('emailSaveFeedback');
+
+      btn.disabled = true;
+      icon.className = 'fa-solid fa-spinner fa-spin';
+      feedback.textContent = '';
+      feedback.className = 'save-feedback';
+
+      try {
+        const res = await fetch('/api/admin/email-settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(getDraftSettings())
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          if (data.settings) populateForm(data.settings);
+          feedback.textContent = '✓ Email settings saved successfully!';
+          feedback.className = 'save-feedback success';
+          setTimeout(() => { feedback.textContent = ''; }, 4000);
+        } else {
+          throw new Error(data.message || 'Failed to save email settings.');
+        }
+      } catch (err) {
+        feedback.textContent = `❌ ${err.message}`;
+        feedback.className = 'save-feedback error';
+      } finally {
+        btn.disabled = false;
+        icon.className = 'fa-solid fa-floppy-disk';
+      }
+    }
+
+    async function handleSendTestEmail() {
+      const btn = document.getElementById('btnSendTestEmail');
+      const icon = document.getElementById('sendTestIcon');
+      const feedback = document.getElementById('testEmailFeedback');
+      const toEmail = document.getElementById('inputTestEmailAddress').value.trim();
+
+      btn.disabled = true;
+      icon.className = 'fa-solid fa-spinner fa-spin';
+      feedback.textContent = '';
+      feedback.className = 'save-feedback';
+
+      try {
+        const res = await fetch('/api/admin/test-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            type: activePreviewType,
+            toEmail,
+            sampleName: 'Rahul Sharma',
+            draftSettings: getDraftSettings()
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          feedback.textContent = `✓ ${data.message}`;
+          feedback.className = 'save-feedback success';
+        } else {
+          throw new Error(data.message || 'Failed to send test email.');
+        }
+      } catch (err) {
+        feedback.textContent = `❌ ${err.message}`;
+        feedback.className = 'save-feedback error';
+      } finally {
+        btn.disabled = false;
+        icon.className = 'fa-solid fa-paper-plane';
+      }
+    }
+
+    // Track last focused subject/body input for placeholder insertion
+    ['inputSuccessSubject', 'inputSuccessBody', 'inputFailureSubject', 'inputFailureBody'].forEach((id) => {
+      const el = document.getElementById(id);
+      el.addEventListener('focus', () => { lastFocusedInput = el; });
+      el.addEventListener('input', renderLivePreview);
+    });
+
+    ['toggleSuccessEnabled', 'toggleFailureEnabled', 'inputWhatsappSupportLink'].forEach((id) => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', renderLivePreview);
+      el.addEventListener('change', renderLivePreview);
+    });
+
+    document.getElementById('placeholderChips').addEventListener('click', (e) => {
+      const chip = e.target.closest('.placeholder-chip');
+      if (!chip) return;
+      const token = chip.dataset.token;
+      const target = lastFocusedInput || (activePreviewType === 'SUCCESS'
+        ? document.getElementById('inputSuccessBody')
+        : document.getElementById('inputFailureBody'));
+      const start = target.selectionStart ?? target.value.length;
+      const end = target.selectionEnd ?? target.value.length;
+      target.value = target.value.slice(0, start) + token + target.value.slice(end);
+      target.focus();
+      target.setSelectionRange(start + token.length, start + token.length);
+      renderLivePreview();
+    });
+
+    document.querySelectorAll('.preview-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.preview-tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activePreviewType = btn.dataset.preview;
+        renderLivePreview();
+      });
+    });
+
+    document.getElementById('btnResetSuccess').addEventListener('click', () => {
+      if (!defaultTemplates) return;
+      document.getElementById('inputSuccessSubject').value = defaultTemplates.successSubject;
+      document.getElementById('inputSuccessBody').value = defaultTemplates.successBody;
+      renderLivePreview();
+    });
+
+    document.getElementById('btnResetFailure').addEventListener('click', () => {
+      if (!defaultTemplates) return;
+      document.getElementById('inputFailureSubject').value = defaultTemplates.failureSubject;
+      document.getElementById('inputFailureBody').value = defaultTemplates.failureBody;
+      renderLivePreview();
+    });
+
+    document.getElementById('emailSettingsForm').addEventListener('submit', handleSaveSettings);
+    document.getElementById('btnSendTestEmail').addEventListener('click', handleSendTestEmail);
+
+    document.getElementById('btnLogout').addEventListener('click', async () => {
+      try {
+        await fetch('/api/admin/logout', { method: 'POST', credentials: 'include' });
+      } catch (err) {
+        console.error(err);
+      }
+      window.location.replace('/admin-login.html');
+    });
+
+    checkAuthAndLoad();
+  </script>
+</body>
+</html>
