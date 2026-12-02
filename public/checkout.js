@@ -178,32 +178,30 @@ document.addEventListener('DOMContentLoaded', () => {
   const stateGroup = document.getElementById('stateGroup');
   const districtGroup = document.getElementById('districtGroup');
 
+  function syncLocationVisibility() {
+    const isIndia = countrySelect?.value === 'India';
+    if (stateGroup) {
+      stateGroup.style.display = isIndia ? '' : 'none';
+      if (!isIndia && stateSelect) stateSelect.value = '';
+    }
+    const isKerala = isIndia && stateSelect?.value === 'Kerala';
+    if (districtGroup) {
+      districtGroup.style.display = isKerala ? '' : 'none';
+      if (!isKerala && districtSelect) districtSelect.value = '';
+    }
+  }
+
   if (countrySelect) {
-    countrySelect.addEventListener('change', () => {
-      const isIndia = countrySelect.value === 'India';
-      if (stateGroup) {
-        stateGroup.style.display = isIndia ? '' : 'none';
-        if (!isIndia && stateSelect) stateSelect.value = '';
-      }
-      if (districtGroup) {
-        districtGroup.style.display = 'none';
-        if (districtSelect) districtSelect.value = '';
-      }
-    });
+    countrySelect.addEventListener('change', syncLocationVisibility);
   }
 
   if (stateSelect) {
-    stateSelect.addEventListener('change', () => {
-      const isKerala = stateSelect.value === 'Kerala';
-      if (districtGroup) {
-        districtGroup.style.display = isKerala ? '' : 'none';
-        if (!isKerala && districtSelect) districtSelect.value = '';
-      }
-    });
+    stateSelect.addEventListener('change', syncLocationVisibility);
   }
 
   // Initialize Global Countries & Phone Formatting Controller
   initCountryAndPhoneFeatures();
+  syncLocationVisibility();
 });
 
 // --- Country Selection & Phone Formatting Controller ---
