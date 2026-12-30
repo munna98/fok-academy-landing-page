@@ -807,6 +807,61 @@ function initCountryAndPhoneFeatures() {
   });
 }
 
+function isMobileDevice() {
+  return (
+    window.matchMedia('(max-width: 768px)').matches ||
+    window.matchMedia('(pointer: coarse)').matches ||
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+  );
+}
+
+function showMobileReturnDialog(paymentUrl) {
+  const dialog = document.getElementById('mobileReturnDialog');
+  const continueBtn = document.getElementById('mobileReturnContinueBtn');
+  const cancelBtn = document.getElementById('mobileReturnCancelBtn');
+
+  if (!dialog || !continueBtn) {
+    window.location.href = paymentUrl;
+    return;
+  }
+
+  const restoreSubmitBtn = () => {
+    if (btnText) btnText.style.display = 'inline-block';
+    if (btnSpinner) btnSpinner.style.display = 'none';
+    if (paySubmitBtn) paySubmitBtn.disabled = false;
+  };
+
+  const closeDialog = () => {
+    dialog.style.display = 'none';
+    document.removeEventListener('keydown', onKeyDown);
+    restoreSubmitBtn();
+  };
+
+  const onKeyDown = (ev) => {
+    if (ev.key === 'Escape') closeDialog();
+  };
+
+  continueBtn.onclick = () => {
+    continueBtn.disabled = true;
+    continueBtn.textContent = 'Redirecting...';
+    window.location.href = paymentUrl;
+  };
+
+  if (cancelBtn) {
+    cancelBtn.onclick = closeDialog;
+  }
+
+  dialog.onclick = (ev) => {
+    if (ev.target === dialog) closeDialog();
+  };
+
+  document.addEventListener('keydown', onKeyDown);
+  dialog.style.display = 'flex';
+  continueBtn.disabled = false;
+  continueBtn.textContent = 'Continue to Payment →';
+  continueBtn.focus();
+}
+
 if (checkoutForm) {
   checkoutForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -939,7 +994,11 @@ if (checkoutForm) {
       const data = await response.json();
 
       if (data.success && data.paymentUrl) {
-        window.location.href = data.paymentUrl;
+        if (isMobileDevice()) {
+          showMobileReturnDialog(data.paymentUrl);
+        } else {
+          window.location.href = data.paymentUrl;
+        }
       } else {
         const errorMsg = data.message || data.error?.error_message || data.error?.user_message || 'Could not initiate HDFC payment session.';
         throw new Error(errorMsg);

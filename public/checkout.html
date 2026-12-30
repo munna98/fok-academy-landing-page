@@ -722,6 +722,98 @@
       font-weight: 600;
     }
 
+    /* Minimal Mobile Return Reminder Dialog */
+    .mobile-return-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .mobile-return-dialog {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 20px 18px 18px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+      border: 1px solid #e2e8f0;
+      text-align: center;
+      animation: mobileDialogSlideUp 0.2s ease-out;
+    }
+
+    @keyframes mobileDialogSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .mobile-return-icon {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      background: #fef3c7;
+      color: var(--gold-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+    }
+
+    .mobile-return-dialog h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.3;
+    }
+
+    .mobile-return-dialog p {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.5;
+    }
+
+    .mobile-return-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mobile-return-continue {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+      color: var(--navy);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mobile-return-cancel {
+      background: transparent;
+      border: none;
+      padding: 8px;
+      font-size: 13px;
+      color: #64748b;
+      cursor: pointer;
+    }
+
     .guarantee-pills {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -1038,6 +1130,21 @@
   </div>
 
 
+
+  <!-- Minimal Mobile Return Reminder Dialog -->
+  <div id="mobileReturnDialog" class="mobile-return-backdrop" role="dialog" aria-modal="true" aria-labelledby="mobileReturnDialogTitle" style="display: none;">
+    <div class="mobile-return-dialog">
+      <div class="mobile-return-icon">
+        <i class="fa-solid fa-rotate-left"></i>
+      </div>
+      <h3 id="mobileReturnDialogTitle">Return to this page after payment</h3>
+      <p>After completing payment in your UPI or banking app, please <strong>switch back to this browser tab</strong> so we can verify your payment.</p>
+      <div class="mobile-return-actions">
+        <button type="button" id="mobileReturnContinueBtn" class="mobile-return-continue">Continue to Payment →</button>
+        <button type="button" id="mobileReturnCancelBtn" class="mobile-return-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
 
   <script src="countries-data.js"></script>
   <script src="checkout.js"></script>
